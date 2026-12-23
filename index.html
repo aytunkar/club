@@ -101,7 +101,7 @@
 <span style="font-size: 26px; font-weight: 700">{{ a.n }}</span>
 </button>
 <sc-for list="{{ a.classes }}" as="c" hint-placeholder-count="2">
-<div style="display: flex; justify-content: space-between; padding: 1px 24px 1px 0; font-size: 14px; color: #46605f"><span>{{ c.name }}</span><span style="font-weight: 600">{{ c.n }}</span></div>
+<div style="display: flex; justify-content: space-between; padding: 1px 24px 1px 0; font-size: 14px; color: #46605f"><span>{{ c.name }}<span style="display: block; font-size: 13px; color: #46605f">{{ c.time }}</span></span><span style="font-weight: 600">{{ c.n }}</span></div>
 </sc-for>
 </div>
 </sc-for>
@@ -231,7 +231,8 @@
 <sc-if value="{{ isPick }}" hint-placeholder-val="{{ true }}">
 <div style="padding: 24px 20px; display: flex; flex-direction: column; gap: 12px">
 <button onClick="{{ pickNew }}" style="font-family: inherit; width: 100%; min-height: 104px; border: 0; border-radius: 18px; padding: 18px 20px; text-align: right; cursor: pointer; background: #0b3b3c; color: #ffffff"><span style="display: block; font-size: 22px; font-weight: 700">تسجيل جديد</span><span style="font-size: 14px; color: #c5dcdb">اللاعب أول مرة يتسجل في التطبيق</span></button>
-<button onClick="{{ pickRenew }}" style="font-family: inherit; width: 100%; min-height: 104px; border: 0; border-radius: 18px; padding: 18px 20px; text-align: right; cursor: pointer; background: #ddeeed; color: #10292b"><span style="display: block; font-size: 22px; font-weight: 700">تجديد اشتراك</span><span style="font-size: 14px; color: #37504f">اللاعب مسجل وتبغى تجدد له شهر</span></button>
+<button onClick="{{ pickRenew }}" style="font-family: inherit; width: 100%; min-height: 104px; border: 0; border-radius: 18px; padding: 18px 20px; text-align: right; cursor: pointer; background: #ddeeed; color: #10292b"><span style="display: block; font-size: 22px; font-weight: 700">تجديد اشتراك</span><span style="font-size: 14px; color: #37504f">اللاعب مسجل وتبغى تجدد له شهر</span></button><sc-if value="{{ hasSched }}"><div style="background: #f1f6f5; border-radius: 16px; padding: 14px 16px; margin-top: 4px"><h2 style="margin: 0; font-size: 17px; font-weight: 700">مواعيد التدريب</h2><sc-if value="{{ hasSameDays }}"><div style="font-size: 14px; color: #37504f">{{ sameDays }}</div></sc-if>
+<sc-for list="{{ sched }}" as="g"><h3 style="margin: 12px 0 2px; font-size: 15px; font-weight: 700">{{ g.name }}</h3><sc-for list="{{ g.rows }}" as="w"><div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; font-size: 14px; padding: 3px 0"><span>{{ w.name }}<span style="display: block; font-size: 13px; color: #46605f">{{ w.days }}</span></span><span style="font-weight: 600">{{ w.time }}</span></div></sc-for></sc-for></div></sc-if>
 </div>
 </sc-if>
 <sc-if value="{{ isRenew }}" hint-placeholder-val="{{ false }}">
@@ -264,7 +265,7 @@
 </sc-for>
 </div></div>
 <sc-for list="{{ fSelects }}" as="c"><div><label for="{{ c.id }}" style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px">{{ c.label }}</label><select id="{{ c.id }}" value="{{ c.value }}" onChange="{{ c.change }}" style="font-family: inherit; font-size: 16px; width: 100%; height: 46px; border: 1.5px solid #8ba19f; border-radius: 12px; padding: 0 12px; background: #ffffff; color: #10292b"><sc-for list="{{ c.opts }}" as="o"><option value="{{ o.id }}">{{ o.label }}</option></sc-for></select></div></sc-for>
-<sc-for list="{{ hints }}" as="h"><div style="background: #ddeeed; border-radius: 12px; padding: 10px 14px; font-size: 14px">{{ h.t }}</div></sc-for>
+<sc-for list="{{ hints }}" as="h"><div style="background: {{ h.bg }}; border-radius: 12px; padding: 10px 14px; font-size: 14px"><div style="font-weight: 700; font-size: 15px">{{ h.t }}</div><div>{{ h.a }}</div><div>{{ h.b }}</div></div></sc-for>
 <div role="group" aria-label="حالة الاشتراك"><div style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px">هل دفعت اشتراك هذا الشهر من قبل؟</div><div style="display: flex; gap: 6px">
 <sc-for list="{{ fCur }}" as="c" hint-placeholder-count="2">
 <button onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="font-family: inherit; font-size: 14px; font-weight: 600; flex: 1; min-height: 46px; border: 0; border-radius: 12px; cursor: pointer; background: {{ c.bg }}; color: {{ c.fg }}">{{ c.label }}</button>
@@ -686,6 +687,11 @@ const shiftMonth = (k, n) => new Date(Date.UTC(+k.slice(0, 4), +k.slice(5) - 1 +
 const days = (n) => n === 1 ? 'يوم' : n === 2 ? 'يومين' : n <= 10 ? n + ' أيام' : n + ' يوم';
 const money = (n) => n.toLocaleString('en-US');
 const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
+// المواعيد
+const span = (a) => { const t = [...(a.time || '').matchAll(/(\d{1,2}):(\d{2})/g)].map((m) => (+m[1] % 12) * 60 + +m[2]); return t.length === 2 && t[1] > t[0] ? t : null; };
+const dayList = (a) => (a.days || '').replace(/[أإآ]/g, 'ا').split(/[،,\-]|\s+و(?=ال)/).map((x) => x.trim()).filter(Boolean);
+const clash = (a, b) => { const x = span(a), y = span(b); return !!x && !!y && x[0] < y[1] && y[0] < x[1] && dayList(a).some((d) => dayList(b).includes(d)); };
+const slot = (a) => [a.days, a.time].filter(Boolean).join('، ');
 const METHODS = ['كاش', 'شبكة', 'تحويل'];
 
 class Component extends DCLogic {
@@ -753,7 +759,9 @@ class Component extends DCLogic {
     const age = isDate(f.dob) ? +localToday.slice(0, 4) - +f.dob.slice(0, 4) - (localToday.slice(5) < f.dob.slice(5) ? 1 : 0) : null;
     const opts = groups.map((g) => { const l = acts.filter((a) => a.group === g), r = l.map((a) => { const m = a.cls.match(/(\d+)\s*إلى\s*(\d+)/); return m && [+m[1], +m[2]]; }), byAge = r.every(Boolean); return { g, l, byAge, hit: byAge ? (age === null ? null : l[r.findIndex((x) => age >= x[0] && age <= x[1])] || null) : l.length === 1 ? l[0] : l.find((a) => String(a.id) === f.cls[g]) || l[0] }; });
     const on = opts.filter((o) => f.groups.includes(o.g));
-    const hints = on.filter((o) => o.byAge && age !== null).map((o) => o.hit ? o.g + ' حسب العمر: ' + o.hit.cls : 'عمر اللاعب خارج فئات ' + o.g + ' الحالية. تواصل مع النادي.');
+    const hints = on.filter((o) => o.hit || (o.byAge && age !== null)).map((o) => o.hit ? { t: this.where(o.hit), a: o.hit.days || (o.hit.time ? '' : 'المواعيد تتحدد لاحقًا'), b: o.hit.time || '', bg: '#ddeeed' } : { t: o.g, a: 'عمر اللاعب خارج الفئات الحالية. تواصل مع النادي.', b: '', bg: '#ffe1d8' });
+    on.forEach((o, i) => on.slice(i + 1).forEach((x) => { if (o.hit && x.hit && clash(o.hit, x.hit)) hints.push({ t: 'تنبيه: ' + o.g + ' و' + x.g + ' مواعيدهم متداخلة', a: 'تقدر تكمل، أو تغيّر اختيارك.', b: '', bg: '#ffe7ab' }); }));
+    const allDays = [...new Set(acts.filter((a) => a.time).map((a) => a.days))], sameDays = allDays.length === 1 ? allDays[0] : '';
     const total = on.reduce((t, o) => t + (o.hit || o.l[0]).price, 0), prices = [...new Set(acts.map((a) => a.price))];
     const submit = (renew) => () => {
       if (!f.name.trim() || !f.phone.trim() || (!renew && (!f.dob || !f.parent.trim()))) return set({ err: 'عبّي كل الخانات عشان نقدر نكمل.' });
@@ -783,7 +791,7 @@ class Component extends DCLogic {
       accept: (e) => { e.preventDefault(); if (s.pass !== s.pass2) return set({ err: 'كلمتا المرور غير متطابقتين.' }); this.run(async () => { const r = await call('invite', { code: this.code, password: s.pass }); store.set('club-token', r.token); history.replaceState(null, '', HOME_URL); this.setState({ pass: '', pass2: '' }); await this.fetchData(); }); },
       goParent: go('register', { solo: false, adm: false, mode: '', done: false, f: this.blank }), openParent: () => { this.setState({ solo: false, adm: false, mode: '', done: false, f: this.blank, scr: 'register', err: '' }); this.loadActs(); },
       totalLive: live.length, nSoon: soon.length, nExpired: exp.length, nReq: reqs.length,
-      acts: groups.map((g) => { const l = live.filter((m) => m.group === g), c = acts.filter((a) => a.group === g); return { name: g, color: col(g)[0], light: col(g)[1], n: l.length, pct: (live.length ? l.length / live.length * 100 : 0) + '%', classes: c.length > 1 ? c.map((a) => ({ name: a.cls, n: l.filter((m) => m.act === a.id).length })) : [], open: go('members', { group: g, st: 'all', q: '' }) }; }),
+      acts: groups.map((g) => { const l = live.filter((m) => m.group === g), c = acts.filter((a) => a.group === g); return { name: g, color: col(g)[0], light: col(g)[1], n: l.length, pct: (live.length ? l.length / live.length * 100 : 0) + '%', classes: c.length > 1 ? c.map((a) => ({ name: a.cls, time: a.time || '', n: l.filter((m) => m.act === a.id).length })) : [], open: go('members', { group: g, st: 'all', q: '' }) }; }),
       goReminders: go('reminders'), goExpired: go('members', { group: 'all', st: 'expired', q: '' }), goRequests: go('requests'),
       shareUrl: 'https://wa.me/?text=' + encodeURIComponent('السلام عليكم، للتسجيل أو تجديد الاشتراك في النادي:\n' + HOME_URL + '#register'), copyLink: () => navigator.clipboard.writeText(HOME_URL + '#register').then(() => this.say('انتسخ رابط التسجيل'), () => this.say(HOME_URL + '#register')),
       q: s.q, setQ: (e) => set({ q: e.target.value }), actChips: [['all', 'الكل'], ...groups.map((g) => [g, g.replace(/^ال(?=تاي|سب)/, '').replace(' القدم', '')])].map(([k, label]) => ({ label, ...chip(s.group === k), pick: () => set({ group: k }) })), stChips: [['all', 'كل الحالات'], ['live', 'ساري'], ['soon', 'قرب ينتهي'], ['expired', 'منتهي']].map(([k, label]) => ({ label, ...chip(s.st === k), pick: () => set({ st: k }) })),
@@ -801,13 +809,14 @@ class Component extends DCLogic {
       f, fName: (e) => setF({ name: e.target.value }), fDob: (e) => setF({ dob: e.target.value }), fLast: (e) => setF({ last: e.target.value }), fParent: (e) => setF({ parent: e.target.value }), fPhone: (e) => setF({ phone: e.target.value }), fOk: (e) => setF({ ok: e.target.checked }), maxDay: localToday,
       fActs: groups.map((g) => ({ label: g.replace(/^ال(?=تاي|سب)/, '').replace(' القدم', ''), ...chip(f.groups.includes(g)), pick: () => setF({ groups: f.groups.includes(g) ? f.groups.filter((x) => x !== g) : [...f.groups, g] }) })),
       fSelects: on.filter((o) => !o.byAge && o.l.length > 1).map((o) => ({ id: 'cls-' + o.l[0].id, label: 'كلاس ' + o.g, value: String(o.hit.id), opts: o.l.map((a) => ({ id: String(a.id), label: a.cls })), change: (e) => setF({ cls: { ...f.cls, [o.g]: e.target.value } }) })),
-      hints: hints.map((t) => ({ t })), fCur: [[false, 'لا'], [true, 'نعم، دفعت']].map(([k, label]) => ({ label, ...chip(f.cur === k), pick: () => setF({ cur: k }) })), isCur: f.cur, fPaid: METHODS.map((k) => ({ label: k, ...chip(f.paid === k), pick: () => setF({ paid: k }) })), total: money(total),
+      hints, hasSched: acts.some((a) => a.time || a.days), sameDays, hasSameDays: !!sameDays,
+      sched: groups.map((g) => { const l = acts.filter((a) => a.group === g); return { name: g, rows: l.map((a) => ({ name: (a.cls.match(/\((.*إلى.*)\)/) || [])[1] || (/تتحدد/.test(a.cls) ? '' : a.cls), time: a.time || (a.days ? '' : 'تتحدد لاحقًا'), days: sameDays ? '' : a.days })) }; }), fCur: [[false, 'لا'], [true, 'نعم، دفعت']].map(([k, label]) => ({ label, ...chip(f.cur === k), pick: () => setF({ cur: k }) })), isCur: f.cur, fPaid: METHODS.map((k) => ({ label: k, ...chip(f.paid === k), pick: () => setF({ paid: k }) })), total: money(total),
       okLabel: s.adm ? 'ولي الأمر موافق على تذكير التجديد بالواتساب' : 'أوافق على استلام تذكير التجديد على الواتساب', submitLabel: s.adm ? 'متابعة لتأكيد الدفع' : 'أرسل طلب التسجيل', submit: submit(false), submitRenew: submit(true),
       sel, close: () => { if (!this.lock) set({ sheet: null }); }, msgOpen: s.sheet === 'msg', doneOpen: s.sheet === 'done', payOpen: s.sheet === 'renew' || s.sheet === 'approve', markSent: () => this.mutate('remind', { sub: sel.id }, 'تم تسجيل التذكير', { sheet: null }),
       payDate: s.pay, setPay: (e) => set({ pay: e.target.value, payErr: '' }), methods: METHODS.map((k) => ({ label: k, ...chip(s.method === k), pick: () => set({ method: k, payErr: '' }) })), payErr: s.payErr, hasPayErr: !!s.payErr, price: s.sheet && byId[sel.act] ? byId[sel.act].price : '',
       newEnd: !okDate || !s.sheet || s.sheet === 'msg' || s.sheet === 'done' ? '' : full(addMonth(sel.end && sel.end >= s.pay ? sel.end : s.pay)),
       confirmPay: () => { if (!okDate) return set({ payErr: 'اختر تاريخ الدفع.' }); if (!s.method) return set({ payErr: 'اختر طريقة الدفع أول.' }); const b = { payDate: s.pay, method: s.method }; this.mutate(s.sheet === 'renew' ? 'renew' : 'confirm', s.sheet === 'renew' ? { ...b, sub: sel.id, end: sel.end } : { ...b, id: sel.id }, '', (r) => {
-        const g = G(sel.act), until = full(r.end) + ' ' + r.end.slice(0, 4), msg = 'السلام عليكم، استلمنا ' + byId[sel.act].price + ' ريال (' + s.method + ') بتاريخ ' + fmt(s.pay) + '، وتم ' + (s.sheet === 'renew' || sel.renew ? 'تجديد' : 'تسجيل') + ' اشتراك ' + sel.name + ' في ' + g + '.\nالاشتراك ينتهي يوم ' + until + '.\nشكرًا لكم، إدارة النادي';
+        const g = G(sel.act), until = full(r.end) + ' ' + r.end.slice(0, 4), msg = 'السلام عليكم، استلمنا ' + byId[sel.act].price + ' ريال (' + s.method + ') بتاريخ ' + fmt(s.pay) + '، وتم ' + (s.sheet === 'renew' || sel.renew ? 'تجديد' : 'تسجيل') + ' اشتراك ' + sel.name + ' في ' + g + '.\n' + (byId[sel.act].time || byId[sel.act].days ? 'مواعيد التدريب: ' + slot(byId[sel.act]) + '.\n' : '') + 'الاشتراك ينتهي يوم ' + until + '.\nشكرًا لكم، إدارة النادي';
         return { sheet: 'done', sel: { ...sel, until, msg, wa: 'https://wa.me/966' + sel.phone.slice(1) + '?text=' + encodeURIComponent(msg) } };
       }); }
     };
