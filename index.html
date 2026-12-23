@@ -307,6 +307,11 @@
 </nav>
 </sc-if>
 
+<sc-if value="{{ doneOpen }}"><div style="position: absolute; inset: 0; background: rgba(5, 28, 29, 0.6); display: flex; flex-direction: column; justify-content: flex-end"><div role="dialog" aria-label="تم تأكيد الدفع" style="background: #ffffff; border-radius: 22px 22px 0 0; padding: 20px 20px 24px">
+<div style="font-size: 21px; font-weight: 700">تم تأكيد الدفع</div><div style="font-size: 14px; color: #37504f">اشتراك {{ sel.name }} ينتهي {{ sel.until }}</div>
+<div style="white-space: pre-line; overflow-wrap: anywhere; background: #dcf3e2; border-radius: 16px 4px 16px 16px; padding: 14px 16px; margin: 14px 0; line-height: 1.75">{{ sel.msg }}</div>
+<a href="{{ sel.wa }}" target="_blank" rel="noopener" style="display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; min-height: 52px; border-radius: 14px; background: #146c43; color: #ffffff; text-decoration: none">أرسل التأكيد لولي الأمر بالواتساب</a>
+<button onClick="{{ close }}" style="font-family: inherit; font-size: 15px; font-weight: 600; width: 100%; min-height: 48px; margin-top: 6px; border: 0; background: none; color: #37504f; cursor: pointer">إغلاق</button></div></div></sc-if>
 <sc-if value="{{ msgOpen }}" hint-placeholder-val="{{ false }}">
 <div style="position: absolute; inset: 0; background: rgba(5, 28, 29, 0.6); display: flex; flex-direction: column; justify-content: flex-end">
 <div role="dialog" aria-label="رسالة التذكير" style="background: #ffffff; border-radius: 22px 22px 0 0; padding: 20px 20px 24px">
@@ -798,10 +803,13 @@ class Component extends DCLogic {
       fSelects: on.filter((o) => !o.byAge && o.l.length > 1).map((o) => ({ id: 'cls-' + o.l[0].id, label: 'كلاس ' + o.g, value: String(o.hit.id), opts: o.l.map((a) => ({ id: String(a.id), label: a.cls })), change: (e) => setF({ cls: { ...f.cls, [o.g]: e.target.value } }) })),
       hints: hints.map((t) => ({ t })), fCur: [[false, 'لا'], [true, 'نعم، دفعت']].map(([k, label]) => ({ label, ...chip(f.cur === k), pick: () => setF({ cur: k }) })), isCur: f.cur, fPaid: METHODS.map((k) => ({ label: k, ...chip(f.paid === k), pick: () => setF({ paid: k }) })), total: money(total),
       okLabel: s.adm ? 'ولي الأمر موافق على تذكير التجديد بالواتساب' : 'أوافق على استلام تذكير التجديد على الواتساب', submitLabel: s.adm ? 'متابعة لتأكيد الدفع' : 'أرسل طلب التسجيل', submit: submit(false), submitRenew: submit(true),
-      sel, close: () => { if (!this.lock) set({ sheet: null }); }, msgOpen: s.sheet === 'msg', payOpen: s.sheet === 'renew' || s.sheet === 'approve', markSent: () => this.mutate('remind', { sub: sel.id }, 'تم تسجيل التذكير', { sheet: null }),
+      sel, close: () => { if (!this.lock) set({ sheet: null }); }, msgOpen: s.sheet === 'msg', doneOpen: s.sheet === 'done', payOpen: s.sheet === 'renew' || s.sheet === 'approve', markSent: () => this.mutate('remind', { sub: sel.id }, 'تم تسجيل التذكير', { sheet: null }),
       payDate: s.pay, setPay: (e) => set({ pay: e.target.value, payErr: '' }), methods: METHODS.map((k) => ({ label: k, ...chip(s.method === k), pick: () => set({ method: k, payErr: '' }) })), payErr: s.payErr, hasPayErr: !!s.payErr, price: s.sheet && byId[sel.act] ? byId[sel.act].price : '',
-      newEnd: !okDate || !s.sheet || s.sheet === 'msg' ? '' : full(addMonth(sel.end && sel.end >= s.pay ? sel.end : s.pay)),
-      confirmPay: () => { if (!okDate) return set({ payErr: 'اختر تاريخ الدفع.' }); if (!s.method) return set({ payErr: 'اختر طريقة الدفع أول.' }); const b = { payDate: s.pay, method: s.method }; this.mutate(s.sheet === 'renew' ? 'renew' : 'confirm', s.sheet === 'renew' ? { ...b, sub: sel.id, end: sel.end } : { ...b, id: sel.id }, (r) => 'تم. اشتراك ' + sel.name + ' ينتهي ' + full(r.end), { sheet: null }); }
+      newEnd: !okDate || !s.sheet || s.sheet === 'msg' || s.sheet === 'done' ? '' : full(addMonth(sel.end && sel.end >= s.pay ? sel.end : s.pay)),
+      confirmPay: () => { if (!okDate) return set({ payErr: 'اختر تاريخ الدفع.' }); if (!s.method) return set({ payErr: 'اختر طريقة الدفع أول.' }); const b = { payDate: s.pay, method: s.method }; this.mutate(s.sheet === 'renew' ? 'renew' : 'confirm', s.sheet === 'renew' ? { ...b, sub: sel.id, end: sel.end } : { ...b, id: sel.id }, '', (r) => {
+        const g = G(sel.act), until = full(r.end) + ' ' + r.end.slice(0, 4), msg = 'السلام عليكم، استلمنا ' + byId[sel.act].price + ' ريال (' + s.method + ') بتاريخ ' + fmt(s.pay) + '، وتم ' + (s.sheet === 'renew' || sel.renew ? 'تجديد' : 'تسجيل') + ' اشتراك ' + sel.name + ' في ' + g + '.\nالاشتراك ينتهي يوم ' + until + '.\nشكرًا لكم، إدارة النادي';
+        return { sheet: 'done', sel: { ...sel, until, msg, wa: 'https://wa.me/966' + sel.phone.slice(1) + '?text=' + encodeURIComponent(msg) } };
+      }); }
     };
   }
 }
