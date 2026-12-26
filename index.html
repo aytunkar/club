@@ -198,13 +198,7 @@
 </div>
 <div style="padding: 18px 20px 24px">
 <h2 style="font-size: 17px; font-weight: 700; margin: 0 0 6px">آخر 4 أشهر</h2><div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: end; margin-bottom: 20px"><sc-for list="{{ last4 }}" as="a"><div style="text-align: center"><div style="font-size: 14px; font-weight: 700">{{ a.sum }}</div><div style="height: {{ a.h }}; background: {{ a.color }}; border-radius: 6px 6px 0 0"></div><div style="font-size: 13px; color: #37504f; margin-top: 4px">{{ a.name }}</div></div></sc-for></div>
-<h2 style="font-size: 17px; font-weight: 700; margin: 0 0 10px">الدخل حسب المالك</h2>
-<sc-for list="{{ finVias }}" as="a" hint-placeholder-count="3">
-<div style="margin-bottom: 12px">
-<div style="display: flex; justify-content: space-between; font-size: 15px"><span>{{ a.name }}</span><span style="font-weight: 600">{{ a.sum }} ريال</span></div>
-<div aria-hidden="true" style="height: 12px; background: #e6ebe8; border-radius: 6px; margin-top: 4px"><div style="height: 12px; border-radius: 6px; width: {{ a.pct }}; background: {{ a.color }}"></div></div>
-</div>
-</sc-for><div style="height: 8px"></div><h2 style="font-size: 17px; font-weight: 700; margin: 0 0 10px">الدخل حسب الكلاس</h2>
+<h2 style="font-size: 17px; font-weight: 700; margin: 0 0 10px">الدخل حسب الكلاس</h2>
 <sc-for list="{{ finActs }}" as="a" hint-placeholder-count="3">
 <div style="margin-bottom: 12px">
 <div style="display: flex; justify-content: space-between; font-size: 15px"><span>{{ a.name }}</span><span style="font-weight: 600">{{ a.sum }} ريال</span></div>
